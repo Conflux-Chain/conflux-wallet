@@ -96,6 +96,8 @@ The `Deploy wallet to GitHub Pages` workflow builds and deploys the wallet on
 pushes to `master`, and can also be run manually from the Actions tab. It uses
 Node.js 22, Yarn Classic with the frozen lockfile, TypeScript checks, and the
 wallet signing/routing tests before publishing the `build` directory.
+Production targets require native BigInt support for Noble cryptography.
+`yarn test:crypto-build` checks production compilation preserves BigInt math.
 
 In repository Settings > Pages, set the build source to **GitHub Actions**.
 The public site is https://conflux-chain.github.io/conflux-wallet/.

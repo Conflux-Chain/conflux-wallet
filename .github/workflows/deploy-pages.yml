@@ -43,6 +43,9 @@ jobs:
         env:
           CI: 'true'
 
+      - name: Check production crypto compilation
+        run: yarn test:crypto-build
+
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5

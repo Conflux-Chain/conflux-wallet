@@ -12,7 +12,8 @@
     "lint:scss": "stylelint 'src/**/*.scss' --fix",
     "lint:css": "stylelint 'src/**/*.css' 'src/**/*.scss' 'src/**/*.less' --fix",
     "test:sdk": "react-app-rewired test --watchAll=false --runInBand src/vendor/conflux-web",
-    "test:routes": "react-app-rewired test --watchAll=false --runInBand src/routes"
+    "test:routes": "react-app-rewired test --watchAll=false --runInBand src/routes",
+    "test:crypto-build": "cross-env NODE_ENV=production node scripts/check-crypto-build.js"
   },
   "dependencies": {
     "@material-ui/core": "^4.1.3",
@@ -74,9 +75,11 @@
   },
   "browserslist": {
     "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
+      "Chrome >= 67",
+      "Firefox >= 68",
+      "Edge >= 79",
+      "Safari >= 14",
+      "iOS >= 14"
     ],
     "development": [
       "last 1 chrome version",
