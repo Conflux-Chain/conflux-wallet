@@ -16,16 +16,16 @@ function handleCommonError(err, config) {
     }
     default: {
       if (!config.noErrorTip) {
-        handleNoCommontError(err)
+        handleNoCommonError(err)
       }
     }
   }
 }
-function handleNoCommontError(err) {
+function handleNoCommonError(err) {
   if (!err) {
   } else if (err.errorItems && err.errorItems.length > 0 && err.errorItems[0].message) {
   } else if (err.message) {
   } else {
   }
 }
-export { handleCommonError, handleNoCommontError, errorMsg, errorCode }
+export { handleCommonError, handleNoCommonError, errorMsg, errorCode }

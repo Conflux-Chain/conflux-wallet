@@ -16,7 +16,7 @@ export default {
       content: 'Secure it like it is worth a million dollars.',
     },
   ],
-  creatSuc: 'You have created a wallet successfully!',
+  createSuc: 'You have created a wallet successfully!',
   goWallet: 'Access My Wallet',
   passLabel: 'Your Password',
   passPlace: 'Please Enter At Least 9 Characters',

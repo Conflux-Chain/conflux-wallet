@@ -28,13 +28,13 @@ interface IState {
 class Login extends Component<IProps, IState> {
   state = {
     open: false, // 模态框显隐
-    type: 'creat', // 显示类型
+    type: 'create', // 显示类型
     stepIndex: 0, // 当前步骤
     restoreFileRight: true, // 密钥文件验证是否正确
     fileContent: '', // 上传密钥文件获取到的数据
   }
   // 模态框显隐
-  toogleModal = (type: string = 'creat') => {
+  toggleModal = (type: string = 'create') => {
     const { open } = this.state
     this.setState({
       type,
@@ -85,7 +85,7 @@ class Login extends Component<IProps, IState> {
   }
 
   // 关闭错误信息提示框
-  colseError = () => {
+  closeError = () => {
     this.setState({
       restoreFileRight: true,
     })
@@ -157,7 +157,7 @@ class Login extends Component<IProps, IState> {
         <h2 className={styles.title}>{I18N.Login.LoginIndex.titleH1}</h2>
         <div className={styles.conBox}>
           <div className={styles.paperBox}>
-            <Paper className={styles.paper} onClick={() => this.toogleModal('restore')}>
+            <Paper className={styles.paper} onClick={() => this.toggleModal('restore')}>
               <Hidden only={['xs', 'sm']}>
                 <svg className={styles.cardIc} aria-hidden="true">
                   <use xlinkHref="#iconrestore--" />
@@ -168,26 +168,26 @@ class Login extends Component<IProps, IState> {
             </Paper>
           </div>
           <div className={styles.paperBox}>
-            <Paper className={styles.paper}>
+            <Paper className={styles.paper} onClick={() => this.toggleModal('create')}>
               <Hidden only={['xs', 'sm']}>
                 <svg className={styles.cardIc} aria-hidden="true">
                   <use xlinkHref="#iconcreate--" />
                 </svg>
               </Hidden>
-              <h5 className={styles.paperTitle}>{I18N.Login.LoginIndex.titleCreat}</h5>
-              <p className={styles.paperDesc}>{I18N.Login.LoginIndex.conCreat}</p>
+              <h5 className={styles.paperTitle}>{I18N.Login.LoginIndex.titleCreate}</h5>
+              <p className={styles.paperDesc}>{I18N.Login.LoginIndex.conCreate}</p>
             </Paper>
           </div>
         </div>
         <ModalLogin
           open={open}
           type={type}
-          onClose={this.toogleModal}
+          onClose={this.toggleModal}
           stepIndex={stepIndex}
           uploadFile={this.uploadFile}
           restoreFileRight={restoreFileRight}
           restorePasswordRight={restorePasswordRight}
-          colseError={this.colseError}
+          closeError={this.closeError}
           checkPassword={this.checkPassword}
           generateKeystore={this.generateKeystore}
           keystoreJson={keystoreJson}

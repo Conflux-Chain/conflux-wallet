@@ -23,7 +23,7 @@ interface IState {
   passwordStrength: number // 密码强度
   copySuc: boolean // 秘钥复制是否成功
 }
-export default class CreatWallet extends Component<IProps, IState> {
+export default class CreateWallet extends Component<IProps, IState> {
   state = {
     password: '',
     tipsShow: false,
@@ -63,7 +63,7 @@ export default class CreatWallet extends Component<IProps, IState> {
       })
     }
   }
-  toogleTips = () => {
+  toggleTips = () => {
     const { tipsShow } = this.state
     this.setState({
       tipsShow: !tipsShow,
@@ -112,14 +112,14 @@ export default class CreatWallet extends Component<IProps, IState> {
     const { stepIndex, generateKeystore, goWallet, I18N, keystoreJson } = this.props
     const tipsArr = I18N.Login.createWallet.tipsArr
     return (
-      <div className={styles.creatWallet}>
+      <div className={styles.createWallet}>
         {downloadSuc ? (
           <div className={styles.sucBox}>
             {copySuc && <div className={styles.copySuc}>{I18N.Login.createWallet.copy}</div>}
             <svg className={styles.rightIc} aria-hidden="true">
               <use xlinkHref="#iconchenggong1" />
             </svg>
-            <p className={styles.sucTxt}>{I18N.Login.createWallet.creatSuc}</p>
+            <p className={styles.sucTxt}>{I18N.Login.createWallet.createSuc}</p>
             <div className={styles.loginButtonBox} style={{ width: '181px', height: '40px' }}>
               <Button variant="contained" className={styles.loginButton} onClick={goWallet}>
                 {I18N.Login.createWallet.goWallet}
@@ -142,8 +142,8 @@ export default class CreatWallet extends Component<IProps, IState> {
               <svg
                 className={tipsShow ? classnames(styles.qsIc, styles.qsIcAc) : styles.qsIc}
                 aria-hidden="true"
-                onTouchStart={this.toogleTips}
-                onTouchEnd={this.toogleTips}
+                onTouchStart={this.toggleTips}
+                onTouchEnd={this.toggleTips}
                 onMouseOver={this.openTips}
                 onMouseLeave={this.closeTips}
               >

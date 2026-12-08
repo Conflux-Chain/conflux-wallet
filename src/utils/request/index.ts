@@ -1,7 +1,7 @@
 import systemConfig from '@/config'
 import { getLocalStorage } from '@/utils/storage'
 import axios, { AxiosRequestConfig } from 'axios'
-import { errorCode, errorMsg, handleCommonError, handleNoCommontError } from './errorHandle'
+import { errorCode, errorMsg, handleCommonError, handleNoCommonError } from './errorHandle'
 
 type requestOptions = AxiosRequestConfig & {
   url: string
@@ -31,16 +31,16 @@ axios.interceptors.response.use(
       }
       // 404 502 ..
       // const msg = errorMsg
-      handleNoCommontError(errorMsg)
+      handleNoCommonError(errorMsg)
       return Promise.reject(errorMsg)
     }
     if (error.code === 'ECONNABORTED') {
       const timeoutMsg = '请求超时，请稍后再试'
-      handleNoCommontError(timeoutMsg)
+      handleNoCommonError(timeoutMsg)
       return Promise.reject(timeoutMsg)
     }
     const networkErrorMsg = '您的网络出现问题，请检查网络重试'
-    handleNoCommontError(networkErrorMsg)
+    handleNoCommonError(networkErrorMsg)
     return Promise.reject(networkErrorMsg)
   }
 )

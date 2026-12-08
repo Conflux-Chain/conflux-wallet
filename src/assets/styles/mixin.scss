@@ -45,7 +45,7 @@
   }
 
   /* stylelint-disable-next-line */
-  @media #{ unquote($query), inspect($query)} {
+  @media #{unquote($query)} {
     @content;
   }
 }

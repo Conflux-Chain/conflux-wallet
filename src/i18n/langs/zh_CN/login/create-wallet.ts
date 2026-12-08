@@ -16,7 +16,7 @@ export default {
       content: '确保文件安全，也许有一天它会价值百万美金。',
     },
   ],
-  creatSuc: '成功创建钱包！',
+  createSuc: '成功创建钱包！',
   goWallet: '进入钱包',
   passLabel: '密码',
   passPlace: '请输入至少9个字符',
