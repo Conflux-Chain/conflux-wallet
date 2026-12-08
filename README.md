@@ -89,3 +89,22 @@ Validated against the configured RPC with read-only requests: chain ID 8888,
 CFX gas estimation, and successful ML-DSA-44 precompile verification of both
 the Rust fixture and a Noble-generated signature (`cfx_call`, address 0x0c01).
 No funded on-chain transfer was performed during this validation.
+
+## GitHub Pages deployment
+
+The `Deploy wallet to GitHub Pages` workflow builds and deploys the wallet on
+pushes to `master`, and can also be run manually from the Actions tab. It uses
+Node.js 22, Yarn Classic with the frozen lockfile, TypeScript checks, and the
+wallet signing/routing tests before publishing the `build` directory.
+
+In repository Settings > Pages, set the build source to **GitHub Actions**.
+The public site is https://conflux-chain.github.io/conflux-wallet/.
+
+Pages builds get their asset base path from `actions/configure-pages` and use
+hash routes such as `/conflux-wallet/#/login`, so refreshing a wallet page does
+not require server-side route rewrites. Local development keeps browser routes.
+To reproduce the Pages build locally:
+
+```bash
+PUBLIC_URL=/conflux-wallet REACT_APP_ROUTER_MODE=hash CI=false corepack yarn build
+```

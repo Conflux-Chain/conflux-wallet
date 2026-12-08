@@ -1,0 +1,76 @@
+name: Deploy wallet to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up Yarn Classic
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --non-interactive --network-timeout 120000
+        env:
+          HUSKY_SKIP_INSTALL: '1'
+
+      - name: Type-check
+        run: yarn tsc -p tsconfig.prod.json --noEmit
+
+      - name: Test wallet signing and routing
+        run: yarn react-app-rewired test --watchAll=false --runInBand src/vendor/conflux-web src/routes
+        env:
+          CI: 'true'
+
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Build wallet
+        run: yarn build
+        env:
+          PUBLIC_URL: ${{ steps.pages.outputs.base_path }}
+          REACT_APP_ROUTER_MODE: hash
+          # The legacy build emits Sass/CSS warnings; compilation errors still fail.
+          CI: 'false'
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

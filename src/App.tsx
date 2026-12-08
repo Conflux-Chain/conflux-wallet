@@ -10,7 +10,11 @@ import theme from '@/theme/index'
 import { connectRouter, routerMiddleware, ConnectedRouter } from 'connected-react-router'
 import { I18NContextWrapper } from './i18n/context'
 
-const createHistory = require('history').createBrowserHistory
+// Pages has no SPA fallback; hash routes also work beneath a repository path.
+const createHistory =
+  process.env.REACT_APP_ROUTER_MODE === 'hash'
+    ? require('history').createHashHistory
+    : require('history').createBrowserHistory
 export const history = createHistory()
 export const routerReducer = connectRouter(history)
 export const routerMiddlewareForDispatch = routerMiddleware(history)
