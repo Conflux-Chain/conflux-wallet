@@ -1,6 +1,6 @@
 @import '@/assets/styles/index.scss';
 
-.creatWallet {
+.createWallet {
   width: 100%;
 
   .sucBox {
@@ -65,6 +65,7 @@
       }
 
       .qsIc {
+        flex-shrink: 0;
         width: 16px;
         height: 16px;
         color: rgba(0, 0, 0, 0.38);

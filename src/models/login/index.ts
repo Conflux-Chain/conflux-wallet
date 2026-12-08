@@ -1,8 +1,9 @@
-import { abi, cfx, Account } from '@/vendor/conflux-web'
+import { abi, cfx, formatCoreAddress, decryptAccount } from '@/vendor/conflux-web'
 import { namespace as namespaceOfCfx } from '@/models/cfx'
 import { namespace as namespaceOfFc } from '@/models/fc'
 import { namespace as namespaceOfCommon } from '@/models/global/common'
 import config from '@/config'
+import { createPqAccount } from '@/vendor/conflux-web/pq'
 const namespace = 'login-create'
 export { namespace }
 export default {
@@ -32,13 +33,12 @@ export default {
   },
   effects: {
     // 根据密码创建账户
-    *create({ payload, callback, errCallback }, { put }) {
+    *create({ payload, callback, errCallback }, { put, call }) {
       try {
         const { password } = payload
-        // console.log(Account.random)
-        const account = Account.random()
+        const account = createPqAccount(cfx.networkId)
         const { privateKey, address } = account
-        const keystoreJson = account.encrypt(password)
+        const keystoreJson = yield call(() => account.encrypt(password))
         yield put({
           type: 'setState',
           payload: {
@@ -60,10 +60,10 @@ export default {
         typeof errCallback === 'function' && errCallback()
       }
     },
-    *login({ payload, callback, errCallback }, { put }) {
+    *login({ payload, callback, errCallback }, { put, call }) {
       try {
         const { keystoreJson, password } = payload
-        const account = Account.decrypt(JSON.parse(keystoreJson), password)
+        const account = yield call(decryptAccount, keystoreJson, password)
         const { privateKey, address } = account
         yield put({
           type: 'setState',
@@ -79,6 +79,9 @@ export default {
             privateKey,
           },
         })
+        // Close the login dialog before navigation unmounts its component.
+        // tslint:disable-next-line: no-unused-expression
+        typeof callback === 'function' && callback()
         // 更新login状态
         yield put({
           type: `${namespaceOfCommon}/setState`,
@@ -86,8 +89,6 @@ export default {
             isLogin: true,
           },
         })
-        // tslint:disable-next-line: no-unused-expression
-        typeof callback === 'function' && callback()
       } catch (e) {
         // 验证失败
         yield put({
@@ -109,7 +110,7 @@ export default {
       yield put({
         type: `${namespaceOfCfx}/setState`,
         payload: {
-          currentAccountAddress: address.toLocaleLowerCase(),
+          currentAccountAddress: formatCoreAddress(address),
           currentAccountPrivateKey: privateKey,
         },
       })
@@ -135,11 +136,11 @@ export default {
     /**
      * 加锁
      */
-    *lock({ payload, callback, errCallback }, { put, select }) {
+    *lock({ payload, callback, errCallback }, { put, select, call }) {
       try {
         const { password } = payload
         const { keystoreJson } = yield select(state => state[namespace])
-        Account.decrypt(JSON.parse(keystoreJson), password)
+        yield call(decryptAccount, keystoreJson, password)
         yield put({
           type: 'setState',
           payload: {
@@ -174,11 +175,11 @@ export default {
     /**
      * 解锁
      */
-    *unLock({ payload, callback, errCallback }, { put, select }) {
+    *unLock({ payload, callback, errCallback }, { put, select, call }) {
       try {
         const { password } = payload
         const { keystoreJson } = yield select(state => state[namespace])
-        Account.decrypt(JSON.parse(keystoreJson), password)
+        yield call(decryptAccount, keystoreJson, password)
         yield put({
           type: 'setState',
           payload: {

@@ -21,7 +21,7 @@ class Operation extends Component<IProps> {
             </svg>
           ) : (
             <a
-              href={`${config.scanHost}/accountdetail/${this.props.currentAccountAddress}`}
+              href={`${config.scanHost}/address/${this.props.currentAccountAddress}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.scanLink}

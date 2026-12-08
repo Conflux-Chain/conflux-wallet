@@ -64,7 +64,7 @@ class Operation extends Component<IProps> {
               {I18N.Wallet.SendSuccess.footerTips}
               <strong>
                 <a
-                  href={`${config.scanHost}/transactionsdetail/${this.props.lastSendSuccessHash}`}
+                  href={`${config.scanHost}/transaction/${this.props.lastSendSuccessHash}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

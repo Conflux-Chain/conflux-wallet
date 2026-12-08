@@ -1,3 +1,4 @@
+import { isPqPrivateKey } from '@/vendor/conflux-web/pq'
 import React, { Component } from 'react'
 import styles from './style.module.scss'
 import classnames from 'classnames'
@@ -10,7 +11,6 @@ import ContentCfx from './content-cfx/index'
 import ContentFc from './content-fc/index'
 import FaucetFail from './faucet-fail/index'
 import FaucetSuccess from './faucet-success/index'
-import WalletContributors from './wallet-contributors'
 import ReceiveCodeModal from '@/components/receive-code-modal/index'
 import { IDispatch } from '@/typings'
 import { namespace } from '@/models/cfx'
@@ -102,6 +102,9 @@ class Home extends Component<IProps, IState> {
   }
   // 更新fc
   updateFcAction() {
+    if (isPqPrivateKey(this.props.currentAccountPrivateKey)) {
+      return
+    }
     this.props.dispatch({
       type: `${namespaceOfFc}/updateFCBalance`,
     })
@@ -137,7 +140,11 @@ class Home extends Component<IProps, IState> {
     return (
       <div>
         <h2 className={styles.pageTitle}>{I18N.Wallet.MyWallet.title}</h2>
-        <p className={styles.pageTips}>{I18N.Wallet.MyWallet.pageTips}</p>
+        <p className={styles.pageTips}>
+          {isPqPrivateKey(this.props.currentAccountPrivateKey)
+            ? 'Conflux Core · ML-DSA-44 (PQ)'
+            : I18N.Wallet.MyWallet.pageTips}
+        </p>
         <div className={styles.cardWrap}>
           <Paper className={styles.pageCard}>
             <ContentCfx
@@ -162,29 +169,30 @@ class Home extends Component<IProps, IState> {
               }}
             />
           </Paper>
-          <Paper className={classnames(styles.pageCard, styles.cardFC)}>
-            <ContentFc
-              {...this.props}
-              currentAccountAddress={this.props.currentAccountAddress}
-              updateFcAction={() => {
-                this.updateFcAction()
-              }}
-              receiveAction={() => {
-                this.receiveAction()
-              }}
-              closeFailedModal={() => {
-                this.closeFcFailedModal()
-              }}
-              closeSuccessedModal={() => {
-                this.closeFcSuccessedModal()
-              }}
-              onSendFc={sendData => {
-                this.onSendFc(sendData)
-              }}
-            />
-          </Paper>
+          {!isPqPrivateKey(this.props.currentAccountPrivateKey) && (
+            <Paper className={classnames(styles.pageCard, styles.cardFC)}>
+              <ContentFc
+                {...this.props}
+                currentAccountAddress={this.props.currentAccountAddress}
+                updateFcAction={() => {
+                  this.updateFcAction()
+                }}
+                receiveAction={() => {
+                  this.receiveAction()
+                }}
+                closeFailedModal={() => {
+                  this.closeFcFailedModal()
+                }}
+                closeSuccessedModal={() => {
+                  this.closeFcSuccessedModal()
+                }}
+                onSendFc={sendData => {
+                  this.onSendFc(sendData)
+                }}
+              />
+            </Paper>
+          )}
         </div>
-        <WalletContributors I18N={I18N} />
         <ReceiveCodeModal
           currentAccountAddress={currentAccountAddress}
           openDialog={openReceiveCodeModal}

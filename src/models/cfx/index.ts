@@ -1,7 +1,7 @@
 import { cfx } from '@/vendor/conflux-web'
 import Axios from 'axios'
 import BigNumber from 'bignumber.js'
-import JSBI from 'jsbi'
+import { sendCfxTransfer } from '@/vendor/conflux-web/transfer'
 const namespace = 'cfx'
 const maxInterval = 1000 * 60 * 10
 /* Max gas for send transaction (not gas price) */
@@ -41,7 +41,7 @@ export default {
         yield put({
           type: 'setState',
           payload: {
-            cfxBalance: new BigNumber(cfxBalance).dividedBy(10 ** 18), // toFixedForDisplay(cfxBalance / 10 ** 18),
+            cfxBalance: new BigNumber(cfxBalance.toString()).dividedBy(10 ** 18), // toFixedForDisplay(cfxBalance / 10 ** 18),
           },
         })
       } catch (e) {
@@ -57,37 +57,14 @@ export default {
             cfxSending: true,
           },
         })
-        const { currentAccountAddress, currentAccountPrivateKey } = yield select(
-          state => state[namespace]
-        )
-        // view层传过来的数据
+        const { currentAccountPrivateKey } = yield select(state => state[namespace])
         const { toAddress, sendAmount, gasPrice } = payload
-        // ========nonce参数获取========
-        const localStorageKey = `${nonceLocalStoragePrefix}${currentAccountAddress}`
-        const params = {
-          currentAccountAddress,
-          localStorageKey,
-        }
-        const nonce = yield call(getActualNoncePromise, params)
-        const newValue = new BigNumber(sendAmount).multipliedBy(10 ** 18) // sendAmount * 10 ** 18
-        const hexStr = `0x${newValue.toString(16)}`
-        const newGasPrice = new BigNumber(gasPrice).multipliedBy(10 ** 9)
-        const hexGasPrice = `0x${newGasPrice.toString(16)}`
-        // console.log('address:', currentAccountPrivateKey)
-        const txParams = {
-          from: cfx.Account(currentAccountPrivateKey),
-          nonce,
-          gasPrice: hexGasPrice,
-          // gas: normalGasForSend,
-          storageLimit: 0,
-          value: hexStr,
+        const hash = yield call(sendCfxTransfer, {
+          privateKey: currentAccountPrivateKey,
           to: toAddress,
-        }
-        // console.log('parmas:', txParams)
-        const hash = yield call(sendSignedTransactionPromise, txParams, localStorageKey)
-        // tslint:disable-next-line: no-console
-        // console.log('hash: ' + hash)
-        // successedSendActionSetNonce(params.localStorageKey, nonce)
+          amount: sendAmount,
+          gasPrice,
+        })
         yield put({
           type: 'setState',
           payload: {
@@ -99,7 +76,6 @@ export default {
         typeof callback === 'function' && callback()
       } catch (e) {
         // tslint:disable-next-line: no-unused-expression
-        typeof errCallback === 'function' && errCallback(e.message)
         yield put({
           type: 'setState',
           payload: {
@@ -161,7 +137,7 @@ export async function getActualNoncePromise({ currentAccountAddress, localStorag
     // 在发出一笔tx之后，从fullnode接受它到执行它会有延迟，大概一分钟左右。
     // 这个期间内，如果用户又发出了一笔交易的话，使用getNextNonce作为nonce是不对的。
     let nonce = await cfx.getNextNonce(currentAccountAddress)
-    nonce = JSBI.toNumber(nonce)
+    nonce = Number(nonce.toString())
     const localNonce = JSON.parse(localStorage.getItem(localStorageKey) || null)
     // getNextNonce的nonce如果比 localStorage 里面的小，就用 localStorage 里面的，nonce用完一次就 +1
     // nonce 间隔，10分钟，判断两次获取交易的间隔时间，要是超过了十分钟，直接用远程的nonce
@@ -197,28 +173,6 @@ export function getBalance(address) {
       .getBalance(address)
       .then(balance => {
         return resolve(balance)
-      })
-      .catch(err => {
-        return reject(err)
-      })
-  })
-}
-
-export function sendSignedTransactionPromise(txParams, localStorageKey) {
-  return new Promise((resolve, reject) => {
-    const localNonce = JSON.parse(localStorage.getItem(localStorageKey) || null)
-    let nonce = null
-    if (localNonce && localNonce.nonce) {
-      nonce = localNonce.nonce + 1
-    }
-    cfx
-      .sendTransaction(txParams)
-      .then(transactionHash => {
-        // jssdk return success will add nonce
-        if (nonce) {
-          successedSendActionSetNonce(localStorageKey, nonce)
-        }
-        return resolve(transactionHash)
       })
       .catch(err => {
         return reject(err)

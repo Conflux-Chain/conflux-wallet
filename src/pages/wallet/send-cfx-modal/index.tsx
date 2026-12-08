@@ -1,4 +1,5 @@
 import React, { Component } from 'react'
+import { isPqPrivateKey } from '@/vendor/conflux-web/pq'
 import BaseModal from '../send-base-modal/index'
 import { ICFX } from '../typings'
 import { I18NProps } from '@/i18n/context'
@@ -18,6 +19,7 @@ class SendCfxModal extends Component<IProps> {
       availableBalance: cfxBalance,
       successHash: lastCfxSendSuccessHash,
       currentAccountAddress,
+      pq: isPqPrivateKey(this.props.currentAccountPrivateKey),
     }
   }
   submitAciton(data) {

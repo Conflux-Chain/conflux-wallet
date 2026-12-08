@@ -48,7 +48,7 @@ class Operation extends Component<IProps> {
             <p className={styles.tipString}>{I18N.Wallet.FaucetModal.requestSuc}</p>
             <p className={styles.subTipTime}>{I18N.Wallet.FaucetModal.waitSeconds}</p>
             <a
-              href={`${config.scanHost}/transactionsdetail/${cfxTx}`}
+              href={`${config.scanHost}/transaction/${cfxTx}`}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.scanLink}

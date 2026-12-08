@@ -113,6 +113,7 @@ export default class CreateWallet extends Component<IProps, IState> {
     const tipsArr = I18N.Login.createWallet.tipsArr
     return (
       <div className={styles.createWallet}>
+        <p>Conflux Core · ML-DSA-44 (PQ)</p>
         {downloadSuc ? (
           <div className={styles.sucBox}>
             {copySuc && <div className={styles.copySuc}>{I18N.Login.createWallet.copy}</div>}

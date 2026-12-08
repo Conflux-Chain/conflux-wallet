@@ -2,7 +2,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@noble/*": ["src/vendor/conflux-web/noble-compat.d.ts"]
     }
   }
 }

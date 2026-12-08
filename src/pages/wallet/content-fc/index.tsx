@@ -14,6 +14,7 @@ import SendSuccess from '../send-success/index'
 import { IFC } from '../typings'
 import { I18NProps } from '@/i18n/context'
 import config from '@/config'
+import { formatCoreAddress } from '@/vendor/conflux-web'
 import imgs from '../../../assets/images'
 interface IProps extends IFC, Partial<I18NProps> {
   lockStatus?: boolean
@@ -208,7 +209,7 @@ class ContentFC extends Component<IProps, IState> {
                 </>
               ) : (
                 <a
-                  href={`${config.scanHost}/accountdetail/${config.FCContractAddress}`}
+                  href={`${config.scanHost}/address/${formatCoreAddress(config.FCContractAddress)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

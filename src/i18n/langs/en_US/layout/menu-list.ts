@@ -1,6 +1,6 @@
 export default {
   wallet: 'Wallet',
   closeWallet: 'Close wallet',
-  mainnet: 'Conflux Oceanus',
+  mainnet: 'Conflux Core',
   testnet: 'Conflux Testnet',
 }

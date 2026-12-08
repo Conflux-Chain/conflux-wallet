@@ -1,7 +1,6 @@
 import React, { Component } from 'react'
-import { Route } from 'react-router-dom'
+import { Redirect, Route, Switch } from 'react-router-dom'
 import Layout from '@/pages/layout'
-import AuthComponent from '@/pages/auth'
 import { asyncComponent } from '@/utils/tools/react'
 import { routes } from '@/router-route-mapping'
 import { namespace } from '@/models/global/common'
@@ -9,72 +8,61 @@ import { connect } from 'react-redux'
 
 const LoginComponent = asyncComponent(() => import('@/pages/login'))
 const AboutComponent = asyncComponent(() => import('@/pages/about'))
-class Router extends Component<{ isLogin?: boolean }> {
+// Keep page component identities stable across login and store updates.
+const walletRoutes = routes
+  .filter(item => item.routePath !== '/login' && item.routePath !== '/about')
+  .map(item => ({
+    ...item,
+    Page: asyncComponent(() => import(`@/pages${item.componentPath}`)),
+  }))
+
+export class WalletRoutes extends Component<{ isLogin?: boolean }> {
   render() {
     const { isLogin } = this.props
     return (
-      <>
-        {isLogin ? (
-          routes.map((item, index) => {
-            const ChildComponent = asyncComponent(() => import(`@/pages${item.componentPath}`))
-            return (
-              <Route
-                strict
-                exact
-                key={index}
-                path={item.routePath}
-                component={() => (
-                  <AuthComponent isLogin={isLogin}>
-                    {item.simpleLayout ? (
-                      <Layout simpleLayout>
-                        <ChildComponent />
-                      </Layout>
-                    ) : (
-                      <Layout isShowLeftMenu>
-                        <ChildComponent />
-                      </Layout>
-                    )}
-                  </AuthComponent>
-                )}
-              />
+      <Switch>
+        <Route
+          path="/login"
+          exact
+          render={() =>
+            isLogin ? (
+              <Redirect to="/wallet" />
+            ) : (
+              <Layout>
+                <LoginComponent />
+              </Layout>
             )
-          })
-        ) : (
-          <>
-            <Route
-              path="/about"
-              exact
-              component={() => {
-                return (
-                  <Layout simpleLayout>
-                    <AboutComponent />
-                  </Layout>
-                )
-              }}
-            />
-            <Route
-              path="/login"
-              exact
-              component={() => {
-                return (
-                  <AuthComponent>
-                    <Layout>
-                      <LoginComponent />
-                    </Layout>
-                  </AuthComponent>
-                )
-              }}
-            />
-          </>
-        )}
-        <Route path="*" exact component={() => <AuthComponent isLogin={isLogin} isNeedReplace />} />
-      </>
+          }
+        />
+        <Route
+          path="/about"
+          exact
+          render={() => (
+            <Layout simpleLayout>
+              <AboutComponent />
+            </Layout>
+          )}
+        />
+        {walletRoutes.map(({ routePath, simpleLayout, Page }) => (
+          <Route
+            key={routePath}
+            path={routePath}
+            exact
+            render={() =>
+              isLogin ? (
+                <Layout simpleLayout={simpleLayout} isShowLeftMenu={!simpleLayout}>
+                  <Page />
+                </Layout>
+              ) : (
+                <Redirect to="/login" />
+              )
+            }
+          />
+        ))}
+        <Redirect to={isLogin ? '/wallet' : '/login'} />
+      </Switch>
     )
   }
 }
-const mapStateToProps = models => {
-  return {
-    ...models[namespace],
-  }
-}
-export default connect(mapStateToProps)(Router)
+
+export default connect(models => ({ isLogin: models[namespace].isLogin }))(WalletRoutes)

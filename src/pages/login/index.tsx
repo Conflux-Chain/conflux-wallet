@@ -101,10 +101,7 @@ class Login extends Component<IProps, IState> {
         keystoreJson: fileContent,
       },
       callback: () => {
-        // 验证通过
-        this.setState({
-          open: false,
-        })
+        this.setState({ open: false })
       },
     })
   }

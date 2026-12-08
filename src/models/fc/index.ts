@@ -7,10 +7,9 @@ import {
   nonceLocalStoragePrefix,
   successedSendActionSetNonce,
 } from '@/models/cfx'
-import { cfx } from '@/vendor/conflux-web'
+import { getSigningAccount } from '@/vendor/conflux-web'
 import config from '@/config'
 import BigNumber from 'bignumber.js'
-import JSBI from 'jsbi'
 // const nonceLocalStoragePrefix = 'fc_address_'
 const namespace = 'fc'
 export { namespace }
@@ -99,7 +98,7 @@ export default {
         const newGasPrice = new BigNumber(gasPrice).multipliedBy(10 ** 9)
         const hexGasPrice = `0x${newGasPrice.toString(16)}`
         const txParams = {
-          from: cfx.Account(currentAccountPrivateKey),
+          from: getSigningAccount(currentAccountPrivateKey).address,
           nonce,
           gasPrice: hexGasPrice,
           gas: maxGasForSend,
@@ -208,7 +207,6 @@ export function sendSignedTransactionPromise(txParams, localStorageKey, FC, data
 //   return num.toFixed(4)
 // }
 function transformReturnBalanceToNumber(balance) {
-  const value = JSBI.toNumber(balance)
-  const result = value / 10 ** 18
+  const result = new BigNumber(balance.toString()).dividedBy(10 ** 18).toNumber()
   return result || 0
 }

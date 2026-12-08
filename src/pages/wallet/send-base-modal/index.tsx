@@ -1,5 +1,6 @@
 import React, { Component } from 'react'
-import { cfx, util } from '@/vendor/conflux-web'
+import { cfx, formatCoreAddress } from '@/vendor/conflux-web'
+import { estimateCfxTransfer, getTransferCostInCFX } from '@/vendor/conflux-web/transfer'
 import BigNumber from 'bignumber.js'
 import Slider from '@material-ui/core/Slider'
 import Snackbar from '@material-ui/core/Snackbar'
@@ -17,11 +18,12 @@ import styles from './style.module.scss'
 import { I18NProps } from '@/i18n/context'
 // import { normalGasForSend } from '../../../models/cfx'
 interface ISubmitData {
-  balanceVal: number
+  balanceVal: string
   addressVal: string
   gasPriceVal: string
 }
 interface IModalData {
+  pq?: boolean
   availableBalance: number
   successHash: string
   currentAccountAddress: string
@@ -37,20 +39,24 @@ interface IProps extends Partial<I18NProps> {
   updateAction?: () => void
 }
 interface IState {
-  balanceVal?: number
+  balanceVal?: string
   addressVal?: string
   gasPriceVal?: string
   hasError?: boolean
   valueError?: boolean
+  estimating?: boolean
+  estimateError?: string
 }
 
 class SendBaseModal extends Component<IProps, IState> {
   state = {
-    balanceVal: 0,
+    balanceVal: '0',
     addressVal: '',
     gasPriceVal: '10',
     hasError: false,
     valueError: false,
+    estimating: false,
+    estimateError: '',
   }
   handleClose() {
     this.props.onClose()
@@ -62,41 +68,75 @@ class SendBaseModal extends Component<IProps, IState> {
     })
   }
   async transferAllAction() {
-    await this.props.updateAction()
-    const availableBalance = await this.getTotalAvailableBalance(this.state.gasPriceVal)
-
-    this.setState({
-      balanceVal: availableBalance,
-    })
-  }
-  async getTotalAvailableBalance(gasPrice) {
-    const { modalData, unit } = this.props
-    const gas = await this.getEstimateGas()
-    let totalBalance = new BigNumber(modalData.availableBalance)
-    if (unit === 'CFX') {
-      const gasPriceVal = new BigNumber(gasPrice)
-      const gasFee = gasPriceVal.dividedBy(10 ** 9).multipliedBy(gas)
-      totalBalance = totalBalance.minus(gasFee)
+    if (!this.validateAddress()) {
+      return
     }
-    return totalBalance.toNumber()
-  }
-  async getEstimateGas() {
-    const { addressVal, balanceVal } = this.state
-    const { modalData } = this.props
-    const addr = modalData.currentAccountAddress
-    if (!addressVal || balanceVal === undefined || !addr) {
-      return 21000
+    this.setState({ estimating: true, estimateError: '' })
+    try {
+      await this.props.updateAction()
+      const balance =
+        this.props.unit === 'CFX'
+          ? new BigNumber(
+              (await cfx.getBalance(this.props.modalData.currentAccountAddress)).toString()
+            ).dividedBy(10 ** 18)
+          : new BigNumber(this.props.modalData.availableBalance)
+      let amount = '0'
+      // Re-estimate with the candidate amount, since recipient execution can
+      // depend on value. The final send estimates again before signing.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const available = await this.getTotalAvailableBalance(
+          this.state.gasPriceVal,
+          amount,
+          balance
+        )
+        if (available === amount) {
+          break
+        }
+        amount = available
+      }
+      this.setState({ balanceVal: amount })
+    } catch (error) {
+      this.setState({
+        estimateError: error.message || this.props.I18N.Wallet.SendModal.estimateFailed,
+      })
+    } finally {
+      this.setState({ estimating: false })
     }
-    const estimate = await cfx.estimateGasAndCollateral({
-      from: addr,
-      to: addressVal,
-      value: util.unit.fromGDripToDrip(balanceVal),
+  }
+  async getTotalAvailableBalance(
+    gasPrice,
+    amount = this.state.balanceVal,
+    balance = new BigNumber(this.props.modalData.availableBalance)
+  ) {
+    if (this.props.unit !== 'CFX') {
+      return balance.toFixed(18, BigNumber.ROUND_DOWN)
+    }
+    const transaction = await estimateCfxTransfer({
+      from: this.props.modalData.currentAccountAddress,
+      to: this.state.addressVal,
+      amount,
+      gasPrice,
+      pq: this.props.modalData.pq,
     })
-    return estimate.gasUsed
+    return BigNumber.maximum(0, balance.minus(getTransferCostInCFX(transaction))).toFixed(
+      18,
+      BigNumber.ROUND_DOWN
+    )
+  }
+  validateAddress() {
+    try {
+      formatCoreAddress(this.state.addressVal)
+      this.setState({ hasError: false })
+      return true
+    } catch (error) {
+      this.setState({ hasError: true })
+      return false
+    }
   }
   addressChange(event) {
     this.setState({
-      addressVal: event.target.value.toLocaleLowerCase(),
+      addressVal: event.target.value.trim(),
+      hasError: false,
     })
   }
   gasPriceChange(event) {
@@ -110,24 +150,42 @@ class SendBaseModal extends Component<IProps, IState> {
     })
   }
   async submitForm() {
+    if (this.props.sending || this.state.estimating || !this.validateAddress()) {
+      return
+    }
     const { balanceVal, addressVal, gasPriceVal } = this.state
-    const availableBalance = await this.getTotalAvailableBalance(this.state.gasPriceVal)
-    const reg = /^0x[0-9a-fA-F]{40}$/
-    if (!reg.test(addressVal)) {
-      this.setState({ hasError: true })
-      return false
-    }
-    if (balanceVal > availableBalance) {
+    const amount = new BigNumber(balanceVal)
+    if (!amount.isFinite() || !amount.isGreaterThan(0)) {
       this.setState({ valueError: true })
-      return false
+      return
     }
-    if (!this.props.sending) {
-      this.props.sendAction({ balanceVal, addressVal, gasPriceVal })
+    this.setState({ estimating: true, estimateError: '' })
+    try {
+      const available = await this.getTotalAvailableBalance(gasPriceVal)
+      if (amount.isGreaterThan(available)) {
+        this.setState({ valueError: true })
+        return
+      }
+      this.props.sendAction({ balanceVal, addressVal: formatCoreAddress(addressVal), gasPriceVal })
+    } catch (error) {
+      this.setState({
+        estimateError: error.message || this.props.I18N.Wallet.SendModal.estimateFailed,
+      })
+    } finally {
+      this.setState({ estimating: false })
     }
   }
   render() {
     const { isShow, unit, modalData, I18N, sending } = this.props
-    const { balanceVal, addressVal, gasPriceVal, hasError, valueError } = this.state
+    const {
+      balanceVal,
+      addressVal,
+      gasPriceVal,
+      hasError,
+      valueError,
+      estimating,
+      estimateError,
+    } = this.state
     return (
       <Dialog
         onClose={() => {
@@ -224,7 +282,7 @@ class SendBaseModal extends Component<IProps, IState> {
           </div>
           <Button
             variant="contained"
-            disabled={sending}
+            disabled={sending || estimating}
             color="primary"
             className={styles.submitBtn}
             onClick={() => {
@@ -234,6 +292,16 @@ class SendBaseModal extends Component<IProps, IState> {
             {I18N.Wallet.SendModal.send}
           </Button>
         </div>
+        {estimateError && (
+          <Snackbar
+            className={styles.snackbar}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            open
+            autoHideDuration={6000}
+            onClose={() => this.setState({ estimateError: '' })}
+            message={<span>{estimateError}</span>}
+          />
+        )}
         {valueError && (
           <Snackbar
             className={styles.snackbar}

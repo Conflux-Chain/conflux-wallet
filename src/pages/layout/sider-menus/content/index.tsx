@@ -2,6 +2,7 @@ import React, { Component } from 'react'
 
 import styles from './style.module.scss'
 import Images from '@/assets/images/index'
+import config from '@/config'
 import OperationCode from './operation-code/index'
 import OperationDaochu from './operation-daochu/index'
 import OperationFuzhi from './operation-fuzhi/index'
@@ -70,7 +71,7 @@ class SiderContent extends Component<IProps> {
               {lockStatus ? (
                 'Conflux'
               ) : (
-                <a href="https://www.conflux-chain.org/" target="_blank" rel="noopener noreferrer">
+                <a href="https://confluxnetwork.org/" target="_blank" rel="noopener noreferrer">
                   {I18N.Layout.SiderMenus.conflux}
                 </a>
               )}
@@ -79,7 +80,7 @@ class SiderContent extends Component<IProps> {
               {lockStatus ? (
                 'Explorer'
               ) : (
-                <a href="http://www.confluxscan.io/" target="_blank" rel="noopener noreferrer">
+                <a href={config.scanHost} target="_blank" rel="noopener noreferrer">
                   {I18N.Layout.SiderMenus.confluxScan}
                 </a>
               )}
